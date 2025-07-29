@@ -8,6 +8,7 @@ import { Calculator, Zap, Car, Home, Utensils, Plane } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface CarbonData {
+  userId: string;
   transport: {
     carMiles: string;
     carType: string;
@@ -28,6 +29,7 @@ interface CarbonData {
 
 const CalculatePage = () => {
   const [carbonData, setCarbonData] = useState<CarbonData>({
+    userId: "",
     transport: {
       carMiles: "",
       carType: "",
@@ -51,13 +53,17 @@ const CalculatePage = () => {
   const { toast } = useToast();
 
   const handleInputChange = (category: keyof CarbonData, field: string, value: string) => {
-    setCarbonData(prev => ({
-      ...prev,
-      [category]: {
-        ...prev[category],
-        [field]: value
-      }
-    }));
+    if (category === "userId") {
+      setCarbonData(prev => ({ ...prev, userId: value }));
+    } else {
+      setCarbonData(prev => ({
+        ...prev,
+        [category]: {
+          ...prev[category],
+          [field]: value
+        }
+      }));
+    }
   };
 
   const calculateCarbonFootprint = () => {
@@ -108,13 +114,23 @@ const CalculatePage = () => {
       
       toast({
         title: "Calculation Complete!",
-        description: `Your annual carbon footprint is ${finalResult} kg CO₂`,
+        description: `Carbon footprint for User ${carbonData.userId}: ${finalResult} kg CO₂`,
       });
     }, 2000);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!carbonData.userId.trim()) {
+      toast({
+        title: "User ID Required",
+        description: "Please enter your registered User ID to continue",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     calculateCarbonFootprint();
   };
 
@@ -209,6 +225,35 @@ const CalculatePage = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-8">
+            {/* User ID */}
+            <Card className="shadow-nature-md">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Calculator className="h-5 w-5 text-primary" />
+                  <span>User Identification</span>
+                </CardTitle>
+                <CardDescription>
+                  Enter your registered User ID to track your carbon footprint
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <Label htmlFor="userId">User ID *</Label>
+                  <Input
+                    id="userId"
+                    type="text"
+                    placeholder="e.g., 123a"
+                    value={carbonData.userId}
+                    onChange={(e) => handleInputChange("userId", "", e.target.value)}
+                    required
+                    className="font-mono"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Don't have an ID? <a href="/register" className="text-primary hover:underline">Register here</a>
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
             {/* Transportation */}
             <Card className="shadow-nature-md">
               <CardHeader>
