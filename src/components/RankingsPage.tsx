@@ -43,9 +43,9 @@ const RankingsPage = () => {
   const filteredRankings = mockRankings.filter(user => {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          user.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesInstitute = !instituteFilter || user.institute === instituteFilter;
-    const matchesDepartment = !departmentFilter || user.department === departmentFilter;
-    const matchesYear = !yearFilter || user.year === yearFilter;
+    const matchesInstitute = !instituteFilter || instituteFilter === "all" || user.institute === instituteFilter;
+    const matchesDepartment = !departmentFilter || departmentFilter === "all" || user.department === departmentFilter;
+    const matchesYear = !yearFilter || yearFilter === "all" || user.year === yearFilter;
 
     return matchesSearch && matchesInstitute && matchesDepartment && matchesYear;
   });
@@ -116,7 +116,7 @@ const RankingsPage = () => {
                     <SelectValue placeholder="All Institutes" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Institutes</SelectItem>
+                    <SelectItem value="all">All Institutes</SelectItem>
                     {institutes.map(institute => (
                       <SelectItem key={institute} value={institute}>
                         {institute}
@@ -130,7 +130,7 @@ const RankingsPage = () => {
                     <SelectValue placeholder="All Departments" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Departments</SelectItem>
+                    <SelectItem value="all">All Departments</SelectItem>
                     {departments.map(department => (
                       <SelectItem key={department} value={department}>
                         {department}
@@ -144,7 +144,7 @@ const RankingsPage = () => {
                     <SelectValue placeholder="All Years" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Years</SelectItem>
+                    <SelectItem value="all">All Years</SelectItem>
                     {years.map(year => (
                       <SelectItem key={year} value={year}>
                         Year {year}
