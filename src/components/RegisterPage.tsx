@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserPlus, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { registerUser } from "@/services/api";
 
 interface FormData {
   name: string;
@@ -27,6 +28,7 @@ const RegisterPage = () => {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [generatedId, setGeneratedId] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
   const institutes = [
@@ -52,15 +54,9 @@ const RegisterPage = () => {
     }));
   };
 
-  const generateUserId = () => {
-    const randomNum = Math.floor(Math.random() * 1000) + 1;
-    const letters = ['a', 'b', 'c', 'd', 'e'];
-    const randomLetter = letters[Math.floor(Math.random() * letters.length)];
-    return `${randomNum}${randomLetter}`;
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsLoading(true);
     
     // Basic validation
     if (!formData.name || !formData.age || !formData.email || !formData.institute || !formData.department || !formData.year) {
@@ -69,18 +65,37 @@ const RegisterPage = () => {
         description: "Please fill in all fields",
         variant: "destructive"
       });
+      setIsLoading(false);
       return;
     }
 
-    // Generate ID and show success
-    const newId = generateUserId();
-    setGeneratedId(newId);
-    setIsSubmitted(true);
-    
-    toast({
-      title: "Registration Successful!",
-      description: `Your ID is ${newId}`,
-    });
+    try {
+      const userData = {
+        name: formData.name,
+        email: formData.email,
+        age: parseInt(formData.age),
+        institute: formData.institute,
+        department: formData.department,
+        year: formData.year
+      };
+
+      const userId = await registerUser(userData);
+      setGeneratedId(userId);
+      setIsSubmitted(true);
+      
+      toast({
+        title: "Registration Successful!",
+        description: `Your ID is ${userId}. Save this ID for future access.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Registration Failed",
+        description: error instanceof Error ? error.message : "An error occurred during registration",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   if (isSubmitted) {
@@ -234,8 +249,8 @@ const RegisterPage = () => {
                   </Select>
                 </div>
 
-                <Button type="submit" className="w-full">
-                  Register Account
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? "Registering..." : "Register Account"}
                 </Button>
               </form>
             </CardContent>

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calculator, Zap, Car, Home, Utensils, Plane } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { calculateCarbonFootprint, validateUser, CarbonCalculationResponse } from "@/services/api";
 
 interface CarbonData {
   userId: string;
@@ -17,13 +18,13 @@ interface CarbonData {
   };
   energy: {
     electricity: string;
-    gas: string;
-    energySource: string;
+    heatingType: string;
+    homeSize: string;
   };
   lifestyle: {
     diet: string;
     shopping: string;
-    waste: string;
+    recycling: string;
   };
 }
 
@@ -38,17 +39,17 @@ const CalculatePage = () => {
     },
     energy: {
       electricity: "",
-      gas: "",
-      energySource: ""
+      heatingType: "",
+      homeSize: ""
     },
     lifestyle: {
       diet: "",
       shopping: "",
-      waste: ""
+      recycling: ""
     }
   });
   
-  const [result, setResult] = useState<number | null>(null);
+  const [result, setResult] = useState<CarbonCalculationResponse | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const { toast } = useToast();
 
@@ -66,57 +67,53 @@ const CalculatePage = () => {
     }
   };
 
-  const calculateCarbonFootprint = () => {
+  const performCalculation = async () => {
     setIsCalculating(true);
     
-    // Carbon calculation logic (simplified)
-    let totalEmissions = 0;
-    
-    // Transport emissions
-    const carMiles = parseFloat(carbonData.transport.carMiles) || 0;
-    const carMultiplier = carbonData.transport.carType === "electric" ? 0.2 : 
-                         carbonData.transport.carType === "hybrid" ? 0.4 : 0.8;
-    totalEmissions += carMiles * carMultiplier * 12; // Annual
-    
-    const publicTransport = parseFloat(carbonData.transport.publicTransport) || 0;
-    totalEmissions += publicTransport * 0.3 * 12;
-    
-    const flights = parseFloat(carbonData.transport.flights) || 0;
-    totalEmissions += flights * 2.5;
-    
-    // Energy emissions
-    const electricity = parseFloat(carbonData.energy.electricity) || 0;
-    const energyMultiplier = carbonData.energy.energySource === "renewable" ? 0.1 :
-                           carbonData.energy.energySource === "mixed" ? 0.5 : 1.0;
-    totalEmissions += electricity * energyMultiplier * 12;
-    
-    const gas = parseFloat(carbonData.energy.gas) || 0;
-    totalEmissions += gas * 2.3 * 12;
-    
-    // Lifestyle emissions
-    const dietMultiplier = carbonData.lifestyle.diet === "vegan" ? 1.5 :
-                          carbonData.lifestyle.diet === "vegetarian" ? 2.5 :
-                          carbonData.lifestyle.diet === "mixed" ? 4.0 : 5.5;
-    totalEmissions += dietMultiplier * 365;
-    
-    const shopping = parseFloat(carbonData.lifestyle.shopping) || 0;
-    totalEmissions += shopping * 0.5 * 12;
-    
-    const wasteMultiplier = carbonData.lifestyle.waste === "minimal" ? 0.5 :
-                           carbonData.lifestyle.waste === "average" ? 1.0 : 1.5;
-    totalEmissions += 500 * wasteMultiplier;
-    
-    // Simulate calculation time
-    setTimeout(() => {
-      const finalResult = Math.round(totalEmissions * 100) / 100;
-      setResult(finalResult);
-      setIsCalculating(false);
+    try {
+      // First validate user exists
+      const userExists = await validateUser(carbonData.userId.trim());
+      if (!userExists) {
+        toast({
+          title: "Invalid User ID",
+          description: "User ID not found. Please register first or check your ID.",
+          variant: "destructive"
+        });
+        setIsCalculating(false);
+        return;
+      }
+
+      // Prepare calculation data
+      const calculationData = {
+        userId: carbonData.userId.trim(),
+        carMiles: parseFloat(carbonData.transport.carMiles) || 0,
+        carType: carbonData.transport.carType || "compact",
+        publicTransportHours: parseFloat(carbonData.transport.publicTransport) || 0,
+        flightsPerYear: parseInt(carbonData.transport.flights) || 0,
+        electricityBill: parseFloat(carbonData.energy.electricity) || 0,
+        heatingType: carbonData.energy.heatingType || "gas",
+        homeSize: carbonData.energy.homeSize || "medium",
+        dietType: carbonData.lifestyle.diet || "omnivore",
+        shoppingFrequency: carbonData.lifestyle.shopping || "monthly",
+        recyclingFrequency: carbonData.lifestyle.recycling || "sometimes"
+      };
+
+      const result = await calculateCarbonFootprint(calculationData);
+      setResult(result);
       
       toast({
         title: "Calculation Complete!",
-        description: `Carbon footprint for User ${carbonData.userId}: ${finalResult} kg CO₂`,
+        description: `Carbon footprint calculated and saved for User ${carbonData.userId}`,
       });
-    }, 2000);
+    } catch (error) {
+      toast({
+        title: "Calculation Failed",
+        description: error instanceof Error ? error.message : "An error occurred during calculation",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCalculating(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -131,17 +128,17 @@ const CalculatePage = () => {
       return;
     }
     
-    calculateCarbonFootprint();
+    performCalculation();
   };
 
   if (result !== null) {
-    const getImpactLevel = (emissions: number) => {
-      if (emissions < 3000) return { level: "Low", color: "text-success", bg: "bg-success/10" };
-      if (emissions < 6000) return { level: "Medium", color: "text-yellow-600", bg: "bg-yellow-100" };
+    const getImpactLevel = (impactLevel: string) => {
+      if (impactLevel === "Low") return { level: "Low", color: "text-success", bg: "bg-success/10" };
+      if (impactLevel === "Medium") return { level: "Medium", color: "text-yellow-600", bg: "bg-yellow-100" };
       return { level: "High", color: "text-destructive", bg: "bg-destructive/10" };
     };
 
-    const impact = getImpactLevel(result);
+    const impact = getImpactLevel(result.impactLevel);
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-muted py-12">
@@ -162,11 +159,27 @@ const CalculatePage = () => {
               <CardContent className="space-y-6">
                 <div className={`p-8 rounded-lg text-center ${impact.bg}`}>
                   <p className="text-sm text-muted-foreground mb-2">Annual Emissions</p>
-                  <p className="text-4xl font-bold text-foreground mb-2">{result}</p>
+                  <p className="text-4xl font-bold text-foreground mb-2">{result.totalEmissions}</p>
                   <p className="text-lg text-muted-foreground mb-4">kg CO₂ equivalent</p>
                   <span className={`px-3 py-1 rounded-full text-sm font-medium ${impact.color} ${impact.bg}`}>
                     {impact.level} Impact
                   </span>
+                </div>
+
+                {/* Breakdown by category */}
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="text-center p-4 bg-gradient-card rounded-lg">
+                    <p className="text-sm text-muted-foreground">Transport</p>
+                    <p className="text-xl font-bold text-foreground">{result.transportEmissions} kg</p>
+                  </div>
+                  <div className="text-center p-4 bg-gradient-card rounded-lg">
+                    <p className="text-sm text-muted-foreground">Energy</p>
+                    <p className="text-xl font-bold text-foreground">{result.energyEmissions} kg</p>
+                  </div>
+                  <div className="text-center p-4 bg-gradient-card rounded-lg">
+                    <p className="text-sm text-muted-foreground">Lifestyle</p>
+                    <p className="text-xl font-bold text-foreground">{result.lifestyleEmissions} kg</p>
+                  </div>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
@@ -326,36 +339,44 @@ const CalculatePage = () => {
               </CardHeader>
               <CardContent className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Monthly electricity (kWh)</Label>
+                  <Label>Monthly electricity bill ($)</Label>
                   <Input
                     type="number"
-                    placeholder="e.g., 300"
+                    placeholder="e.g., 120"
                     value={carbonData.energy.electricity}
                     onChange={(e) => handleInputChange("energy", "electricity", e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Monthly gas (therms)</Label>
-                  <Input
-                    type="number"
-                    placeholder="e.g., 50"
-                    value={carbonData.energy.gas}
-                    onChange={(e) => handleInputChange("energy", "gas", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Energy source</Label>
+                  <Label>Heating type</Label>
                   <Select
-                    value={carbonData.energy.energySource}
-                    onValueChange={(value) => handleInputChange("energy", "energySource", value)}
+                    value={carbonData.energy.heatingType}
+                    onValueChange={(value) => handleInputChange("energy", "heatingType", value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select energy source" />
+                      <SelectValue placeholder="Select heating type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="renewable">Renewable Energy</SelectItem>
-                      <SelectItem value="mixed">Mixed Sources</SelectItem>
-                      <SelectItem value="fossil">Fossil Fuels</SelectItem>
+                      <SelectItem value="electric">Electric</SelectItem>
+                      <SelectItem value="gas">Natural Gas</SelectItem>
+                      <SelectItem value="oil">Oil</SelectItem>
+                      <SelectItem value="solar">Solar</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Home size</Label>
+                  <Select
+                    value={carbonData.energy.homeSize}
+                    onValueChange={(value) => handleInputChange("energy", "homeSize", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select home size" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="small">Small (&lt; 1000 sq ft)</SelectItem>
+                      <SelectItem value="medium">Medium (1000-2000 sq ft)</SelectItem>
+                      <SelectItem value="large">Large (&gt; 2000 sq ft)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -386,33 +407,42 @@ const CalculatePage = () => {
                     <SelectContent>
                       <SelectItem value="vegan">Vegan</SelectItem>
                       <SelectItem value="vegetarian">Vegetarian</SelectItem>
-                      <SelectItem value="mixed">Mixed Diet</SelectItem>
-                      <SelectItem value="meat-heavy">Meat Heavy</SelectItem>
+                      <SelectItem value="pescatarian">Pescatarian</SelectItem>
+                      <SelectItem value="omnivore">Omnivore</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Monthly shopping ($)</Label>
-                  <Input
-                    type="number"
-                    placeholder="e.g., 200"
-                    value={carbonData.lifestyle.shopping}
-                    onChange={(e) => handleInputChange("lifestyle", "shopping", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Waste habits</Label>
+                  <Label>Shopping frequency</Label>
                   <Select
-                    value={carbonData.lifestyle.waste}
-                    onValueChange={(value) => handleInputChange("lifestyle", "waste", value)}
+                    value={carbonData.lifestyle.shopping}
+                    onValueChange={(value) => handleInputChange("lifestyle", "shopping", value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select waste habits" />
+                      <SelectValue placeholder="Select shopping frequency" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="minimal">Minimal waste, high recycling</SelectItem>
-                      <SelectItem value="average">Average waste production</SelectItem>
-                      <SelectItem value="high">High waste, low recycling</SelectItem>
+                      <SelectItem value="rarely">Rarely</SelectItem>
+                      <SelectItem value="monthly">Monthly</SelectItem>
+                      <SelectItem value="weekly">Weekly</SelectItem>
+                      <SelectItem value="daily">Daily</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Recycling frequency</Label>
+                  <Select
+                    value={carbonData.lifestyle.recycling}
+                    onValueChange={(value) => handleInputChange("lifestyle", "recycling", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select recycling frequency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="never">Never</SelectItem>
+                      <SelectItem value="sometimes">Sometimes</SelectItem>
+                      <SelectItem value="often">Often</SelectItem>
+                      <SelectItem value="always">Always</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
