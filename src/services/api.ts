@@ -59,16 +59,19 @@ export const registerUser = async (userData: UserRegistrationRequest): Promise<s
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || 'Registration failed');
+    const errorData = await response.json();
+    throw new Error(errorData.message || 'Registration failed');
   }
 
-  return response.text(); // Returns the generated userId
+  const data = await response.json();
+  return data.userId; // Returns the generated userId
 };
 
 export const validateUser = async (userId: string): Promise<boolean> => {
-  const response = await fetch(`${API_BASE_URL}/users/exists/${userId}`);
-  return response.ok && (await response.json());
+  const response = await fetch(`${API_BASE_URL}/users/check/${userId}`);
+  if (!response.ok) return false;
+  const data = await response.json();
+  return data.exists;
 };
 
 // Carbon Footprint API
