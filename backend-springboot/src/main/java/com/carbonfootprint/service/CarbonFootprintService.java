@@ -78,6 +78,7 @@ public class CarbonFootprintService {
                     cf.getUser().getInstitute(),
                     cf.getUser().getDepartment(),
                     cf.getUser().getYear(),
+                    cf.getUser().getAge(),
                     cf.getTotalEmissions()
                 );
             })

@@ -16,7 +16,9 @@ public interface CarbonFootprintRepository extends JpaRepository<CarbonFootprint
     
     Optional<CarbonFootprint> findTopByUserOrderByCalculatedAtDesc(User user);
     
-    @Query("SELECT cf FROM CarbonFootprint cf JOIN cf.user u ORDER BY cf.totalEmissions ASC")
+    @Query("SELECT cf FROM CarbonFootprint cf WHERE cf.id IN " +
+           "(SELECT MIN(cf2.id) FROM CarbonFootprint cf2 GROUP BY cf2.user.userId) " +
+           "ORDER BY cf.totalEmissions ASC")
     List<CarbonFootprint> findAllOrderByTotalEmissionsAsc();
     
     @Query("SELECT AVG(cf.totalEmissions) FROM CarbonFootprint cf")

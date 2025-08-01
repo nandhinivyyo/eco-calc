@@ -7,18 +7,20 @@ public class RankingDto {
     private String institute;
     private String department;
     private String year;
+    private Integer age;
     private Double carbonFootprint;
     
     // Constructors
     public RankingDto() {}
     
-    public RankingDto(Integer rank, String userId, String name, String institute, String department, String year, Double carbonFootprint) {
+    public RankingDto(Integer rank, String userId, String name, String institute, String department, String year, Integer age, Double carbonFootprint) {
         this.rank = rank;
         this.userId = userId;
         this.name = name;
         this.institute = institute;
         this.department = department;
         this.year = year;
+        this.age = age;
         this.carbonFootprint = carbonFootprint;
     }
     
@@ -40,6 +42,9 @@ public class RankingDto {
     
     public String getYear() { return year; }
     public void setYear(String year) { this.year = year; }
+    
+    public Integer getAge() { return age; }
+    public void setAge(Integer age) { this.age = age; }
     
     public Double getCarbonFootprint() { return carbonFootprint; }
     public void setCarbonFootprint(Double carbonFootprint) { this.carbonFootprint = carbonFootprint; }

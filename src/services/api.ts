@@ -30,6 +30,7 @@ export interface RankingResponse {
   institute: string;
   department: string;
   year: string;
+  age: number;
   totalEmissions: number;
 }
 

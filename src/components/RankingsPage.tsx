@@ -15,6 +15,7 @@ interface UserRanking {
   institute: string;
   department: string;
   year: string;
+  age: number;
   carbonFootprint: number;
 }
 
@@ -46,6 +47,7 @@ const RankingsPage = () => {
           institute: item.institute,
           department: item.department,
           year: item.year,
+          age: item.age,
           carbonFootprint: Math.round(item.totalEmissions)
         }));
         
@@ -225,6 +227,7 @@ const RankingsPage = () => {
                     <div className="mt-4 space-y-1 text-xs text-muted-foreground">
                       <p>{user.institute}</p>
                       <p>{user.department} • Year {user.year}</p>
+                      <p>Age: {user.age}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -252,6 +255,7 @@ const RankingsPage = () => {
                         <TableHead>Institute</TableHead>
                         <TableHead>Department</TableHead>
                         <TableHead>Year</TableHead>
+                        <TableHead>Age</TableHead>
                         <TableHead className="text-right">Carbon Footprint</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
@@ -269,6 +273,7 @@ const RankingsPage = () => {
                           <TableCell className="text-sm">{user.institute}</TableCell>
                           <TableCell className="text-sm">{user.department}</TableCell>
                           <TableCell className="text-center">{user.year}</TableCell>
+                          <TableCell className="text-center">{user.age}</TableCell>
                           <TableCell className="text-right font-bold">
                             {user.carbonFootprint} kg CO₂
                           </TableCell>
