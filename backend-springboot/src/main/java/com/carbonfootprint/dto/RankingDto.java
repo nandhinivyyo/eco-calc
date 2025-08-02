@@ -8,12 +8,12 @@ public class RankingDto {
     private String department;
     private String year;
     private Integer age;
-    private Double carbonFootprint;
+    private Double totalEmissions;
     
     // Constructors
     public RankingDto() {}
     
-    public RankingDto(Integer rank, String userId, String name, String institute, String department, String year, Integer age, Double carbonFootprint) {
+    public RankingDto(Integer rank, String userId, String name, String institute, String department, String year, Integer age, Double totalEmissions) {
         this.rank = rank;
         this.userId = userId;
         this.name = name;
@@ -21,7 +21,7 @@ public class RankingDto {
         this.department = department;
         this.year = year;
         this.age = age;
-        this.carbonFootprint = carbonFootprint;
+        this.totalEmissions = totalEmissions;
     }
     
     // Getters and Setters
@@ -46,6 +46,6 @@ public class RankingDto {
     public Integer getAge() { return age; }
     public void setAge(Integer age) { this.age = age; }
     
-    public Double getCarbonFootprint() { return carbonFootprint; }
-    public void setCarbonFootprint(Double carbonFootprint) { this.carbonFootprint = carbonFootprint; }
+    public Double getTotalEmissions() { return totalEmissions; }
+    public void setTotalEmissions(Double totalEmissions) { this.totalEmissions = totalEmissions; }
 }
