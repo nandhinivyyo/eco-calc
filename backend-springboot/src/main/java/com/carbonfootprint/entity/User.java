@@ -11,10 +11,7 @@ import java.time.LocalDateTime;
 public class User {
     
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
-    @Column(unique = true, nullable = false)
+    @Column(name = "user_id", unique = true, nullable = false)
     private String userId;
     
     @NotBlank(message = "Name is required")
@@ -65,8 +62,6 @@ public class User {
     }
     
     // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
     
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
