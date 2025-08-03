@@ -86,11 +86,12 @@ export const calculateCarbonFootprint = async (data: CarbonCalculationRequest): 
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || 'Calculation failed');
+    const errorData = await response.json();
+    throw new Error(errorData.message || 'Calculation failed');
   }
 
-  return response.json();
+  const result = await response.json();
+  return result.data; // Extract data from the wrapped response
 };
 
 export const getRankings = async (): Promise<RankingResponse[]> => {
@@ -100,7 +101,8 @@ export const getRankings = async (): Promise<RankingResponse[]> => {
     throw new Error('Failed to fetch rankings');
   }
 
-  return response.json();
+  const result = await response.json();
+  return result.data; // Extract data from the wrapped response
 };
 
 export const getStatistics = async (): Promise<StatisticsResponse> => {
@@ -110,5 +112,6 @@ export const getStatistics = async (): Promise<StatisticsResponse> => {
     throw new Error('Failed to fetch statistics');
   }
 
-  return response.json();
+  const result = await response.json();
+  return result.data; // Extract data from the wrapped response
 };
